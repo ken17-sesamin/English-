@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英作文パズル（大問＋ヒント＋編集＋記録）</title>
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --card:#fff;
+    --ink:#111;
+    --muted:#666;
+    --primary:#4a6cf7;
+    --primary2:#10b981;
+    --danger:#ef4444;
+    --warn:#fb923c;
+  }
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 18px 12px 80px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 10px;
+    flex-wrap:wrap;
+    margin: 8px 0 12px;
+  }
+  h1{ margin: 6px 0; font-size: 22px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .card{
+    background: var(--card);
+    padding: 16px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.06);
+    margin-bottom: 14px;
+  }
+  .jp{
+    font-size: 20px;
+    font-weight: 900;
+    padding: 12px 14px;
+    border-left: 6px solid var(--primary);
+    background: linear-gradient(90deg,#eef2ff,#ffffff);
+    border-radius: 12px;
+    margin: 6px 0 10px;
+    line-height: 1.55;
+  }
+  .meta{ color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  .box{
+    border: 2px dashed #cfd3dc;
+    padding: 10px;
+    min-height: 60px;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .word,.built{
+    padding: 12px 16px;
+    margin: 6px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .word{ background: #111827; color: #fff; }
+  .built{ background: #dfe6ff; color: #111; }
+  .word:disabled,.built:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .controls{ display:flex; gap:8px; flex-wrap:wrap; margin: 10px 0 6px; }
+  button.ctrl{
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #fff;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  button.ctrl.gray{ background:#6b7280; }
+  button.ctrl.green{ background: var(--primary2); }
+  button.ctrl.danger{ background: var(--danger); }
+  button.ctrl:disabled{ opacity:.55; cursor:not-allowed; }
+
+  .result{ white-space: pre-line; font-weight: 900; font-size: 16px; margin: 10px 0 6px; }
+  .correct{ color: #0a7f2e; }
+  .wrong{ color: #c0392b; }
+
+  .panel{
+    margin-top: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    line-height: 1.65;
+  }
+  .explain{ background:#fff; border-left:6px solid var(--primary); }
+  .hint{ background:#ecfdf5; border-left:6px solid var(--primary2); }
+  .log{ background:#fff7ed; border-left:6px solid var(--warn); font-size: 14px; }
+
+  .bigResult{
+    text-align:center;
+    font-size: 22px;
+    font-weight: 900;
+    margin: 8px 0 14px;
+  }
+
+  /* Editor */
+  .editor{ display:none; }
+  .editor h2{ margin: 0 0 10px; font-size: 18px; }
+  .grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media(max-width:760px){ .grid{ grid-template-columns: 1fr; } }
+  .field label{ display:block; font-size: 12px; color: var(--muted); margin: 2px 0 6px; font-weight: 800; }
+  .field input,.field textarea,.field select{
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 14px;
+    box-sizing: border-box;
+    background: #fff;
+  }
+  .field textarea{ min-height: 88px; resize: vertical; }
+  .small{ color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+  /* Modal */
+  .modal-backdrop{
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.45);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding: 18px;
+    z-index: 9999;
+  }
+  .modal{
+    width: min(760px, 100%);
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 12px 34px rgba(0,0,0,.22);
+    max-height: 85vh;
+    overflow: auto;
+  }
+  .modal h2{ margin: 4px 0 10px; font-size: 18px; }
+  .modal .summary{
+    background:#f8fafc;
+    border-radius: 12px;
+    padding: 12px;
+    line-height: 1.7;
+  }
+  .modal .miss{
+    margin-top: 10px;
+    background:#fff7ed;
+    border-left:6px solid var(--warn);
+    border-radius: 12px;
+    padding: 12px;
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  @media (max-width:600px){
+    .word,.built{ width:100%; font-size:18px; }
+    button.ctrl{ width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>英作文 並べ替えパズル</h1>
+  <div class="row">
+    <button class="ctrl gray" id="btnEditor" onclick="toggleEditor()">編集モード</button>
+    <button class="ctrl gray" onclick="clearHistory()">履歴リセット</button>
+  </div>
+</div>
+
+<div id="app"></div>
+
+<!-- 大問結果モーダル -->
+<div id="groupModal" class="modal-backdrop" onclick="backdropClose(event)">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2 id="groupModalTitle">大問の結果</h2>
+    <div id="groupModalBody" class="summary"></div>
+    <div id="groupModalMiss" class="miss" style="display:none;"></div>
+    <div class="row" style="margin-top:12px;">
+      <button class="ctrl green" onclick="goNextSection()">次の大問へ</button>
+      <button class="ctrl gray" onclick="retrySection()">この大問をもう一回</button>
+      <button class="ctrl gray" onclick="closeGroupModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/********************
+  保存キー
+********************/
+const LS_SECTIONS_KEY = "english_puzzle_sections_v4";
+const COOKIE_HISTORY_KEY = "englishPuzzleHistory_v4";
+
+/********************
+  デフォルト問題
+********************/
+const DEFAULT_SECTIONS = [
+  {
+    title:"大問1",
+    questions:[
+      {
+        id:"q1-1",
+        jp:"どこでもドアがあったらいいと思いませんか。",
+        tokens:["an","anywhere","door","if","wouldn't","be","we","had","it","nice"],
+        answer:"wouldn't it be nice if we had an anywhere door?",
+        hint:"出だしは Wouldn't it be nice if...（仮定法）",
+        explain:"仮定法。Wouldn't it be nice if ～ は超頻出。"
+      },
+      {
+        id:"q1-2",
+        jp:"私にとってこの歌を歌うのはとても難しいです。",
+        tokens:["this","song","for","sing","me","it","very","difficult","to","is"],
+        answer:"it is very difficult for me to sing this song.",
+        hint:"It is + 形容詞 + for + 人 + to + 動詞",
+        explain:"It is + 形容詞 + for + 人 + to 動詞。"
+      },
+      {
+        id:"q1-3",
+        jp:"大雪にもかかわらず、列車は時間通りに到着しました。",
+        tokens:["the","train","on","the","heavy","snow","arrived","time","spite","of","in"],
+        answer:"the train arrived on time in spite of the heavy snow.",
+        hint:"in spite of + 名詞 / on time",
+        explain:"in spite of = ～にもかかわらず"
+      },
+      {
+        id:"q1-4",
+        jp:"私たちは今朝早くからパーティーの準備をしています。",
+        tokens:["preparing","this","morning","been","early","from","the","party","for","we've"],
+        answer:"we've been preparing for the party from early this morning.",
+        hint:"have been + -ing（ずっと〜している）",
+        explain:"現在完了進行形。"
+      },
+      {
+        id:"q1-5",
+        jp:"毎日30分の運動をすることはあなたの健康によいでしょう。",
+        tokens:["every","day","of","thirty","health","exercise","would","for","good","your","be","minutes"],
+        answer:"thirty minutes of exercise every day would be good for your health.",
+        hint:"主語は Thirty minutes of exercise",
+        explain:"minutes of ～ で「～の分」。"
+      }
+    ]
+  },
+
+  {
+    title:"大問2",
+    questions:[
+      {
+        id:"q2-1",
+        jp:"ごめんね、頼まれた本を持ってくるのを忘れちゃった！",
+        tokens:["you want","sorry","I","bring","forgot","the book","to","so","I’m","you"],
+        answer:"i'm so sorry i forgot to bring you the book you want.",
+        hint:"I’m so sorry ... / forget to do",
+        explain:"I’m so sorry + 文 / forgot to bring ～ で「～を持ってくるのを忘れた」"
+      },
+      {
+        id:"q2-2",
+        jp:"彼は冗談で私たちをいつも笑わせます。",
+        tokens:["always","laugh","us","his jokes","make"],
+        answer:"his jokes always make us laugh.",
+        hint:"make + 人 + 動詞",
+        explain:"make + 人 + 動詞（原形）で「～に…させる」。"
+      },
+      {
+        id:"q2-3",
+        jp:"私が学校に着いた時、クラスメートは教室の飾り付けを始めていた。",
+        tokens:["when","the classroom","my classmates","had started","got to","I","decorating","school"],
+        answer:"when i got to school, my classmates had started decorating the classroom.",
+        hint:"When I got to ... / had started -ing",
+        explain:"過去のある時点より前→過去完了。"
+      },
+      {
+        id:"q2-4",
+        jp:"彼は今週の月曜日に学校を休みました。",
+        tokens:["from","he","absent","on Monday","was","school","this week"],
+        answer:"he was absent from school on monday this week.",
+        hint:"be absent from ～",
+        explain:"be absent from ～ で「～を欠席する」。"
+      },
+      {
+        id:"q2-5",
+        jp:"彼女は遅れたことを私たちに謝りました。",
+        tokens:["apologized","she","us","to","late","being","for"],
+        answer:"she apologized to us for being late.",
+        hint:"apologize to 人 for ～ing",
+        explain:"apologize to 人 for ～ing で「…したことを人に謝る」。"
+      }
+    ]
+  },
+
+  {
+    title:"大問3",
+    questions:[
+      {
+        id:"q3-1",
+        jp:"彼は今年の夏に外国へ行くつもりだ。",
+        tokens:["to","he","abroad","planning","is","go","this summer"],
+        answer:"he is planning to go abroad this summer.",
+        hint:"be planning to do",
+        explain:"be planning to do = ～するつもり。"
+      },
+      {
+        id:"q3-2",
+        jp:"父のレストランは数か月赤字が続いた。",
+        tokens:["has","months","my father’s restaurant","red","for","in","been","several","the"],
+        answer:"my father's restaurant has been in the red for several months.",
+        hint:"be in the red（赤字）",
+        explain:"in the red = 赤字（反対：in the black）。"
+      },
+      {
+        id:"q3-3",
+        jp:"私たちは長いこと会っていない。",
+        tokens:["while","each","we","quite","other","seen","a","haven’t","for"],
+        answer:"we haven't seen each other for quite a while.",
+        hint:"for quite a while",
+        explain:"現在完了 + for 期間。"
+      },
+      {
+        id:"q3-4",
+        jp:"後半、私たちのチームは相手から主導権を奪った。",
+        tokens:["our opponent","control","the second half","our team","from","in","took"],
+        answer:"in the second half, our team took control from our opponent.",
+        hint:"take control (from ～)",
+        explain:"take control from ～ で「～から主導権を奪う」。"
+      },
+      {
+        id:"q3-5",
+        jp:"今年は花火大会を開催する十分な予算がなかった。",
+        tokens:["wasn’t","enough","hold","the budget","to","large","a fireworks festival","this year"],
+        answer:"there wasn't a large enough budget to hold a fireworks festival this year.",
+        hint:"There wasn't ... enough to ...",
+        explain:"large enough + 名詞 / to hold = 開催する。"
+      }
+    ]
+  },
+
+  {
+    title:"大問4",
+    questions:[
+      {
+        id:"q4-1",
+        jp:"市民は誰でもこのプールを利用できます。",
+        tokens:["of","have","this swimming pool","all of the people","access","our city","to"],
+        answer:"all of the people of our city have access to this swimming pool.",
+        hint:"have access to ～",
+        explain:"have access to ～ で「～を利用できる」。"
+      },
+      {
+        id:"q4-2",
+        jp:"彼はどこに行っても友達をすぐ作ることができる。",
+        tokens:["friends","make","can","goes","he","quickly","wherever"],
+        answer:"he can make friends quickly wherever he goes.",
+        hint:"wherever he goes",
+        explain:"wherever + S + V = 「どこへ行っても」。"
+      },
+      {
+        id:"q4-3",
+        jp:"トレーニングをやめたい理由があるなら説明してください。",
+        tokens:["Please","if","a reason","want","me","the training","quit","you","you","to","why","have","tell"],
+        answer:"please tell me why you want to quit the training if you have a reason.",
+        hint:"Please tell me why ... / if you have ...",
+        explain:"tell me why + S+V / if は条件。"
+      },
+      {
+        id:"q4-4",
+        jp:"留学中はできるだけ多くのことに挑戦しなさい。",
+        tokens:["as","as","are","studying","while","try","many","possible","abroad","you","things"],
+        answer:"try as many things as possible while you are studying abroad.",
+        hint:"as many ... as possible",
+        explain:"as many + 名詞 + as possible = できるだけ多く。"
+      },
+      {
+        id:"q4-5",
+        jp:"早朝に勉強する利点を挙げてください。",
+        tokens:["the","of","in","studying","the advantages","give","early","please","morning"],
+        answer:"please give the advantages of studying in the early morning.",
+        hint:"advantages of ～",
+        explain:"advantages of ～ で「～の利点」。"
+      }
+    ]
+  },
+
+  {
+    title:"大問6",
+    questions:[
+      {
+        id:"q6-1",
+        jp:"彼の背の高さはバスケットボールをするときには大きな強みだ。",
+        tokens:["his","basketball","height","a big advantage","when","plays","is","he"],
+        answer:"his height is a big advantage when he plays basketball.",
+        hint:"when + S + V",
+        explain:"when 節で「～するとき」。"
+      },
+      {
+        id:"q6-2",
+        jp:"明日の打ち合わせに参加できるのか確かめるために翔に電子メールを送った。",
+        tokens:["Sho","the meeting","I","tomorrow","see","an email","attend","he","if","sent","can","to"],
+        answer:"i sent an email to sho to see if he can attend the meeting tomorrow.",
+        hint:"send an email to ... / to see if ...",
+        explain:"to see if ～ で「～かどうか確かめるために」。"
+      },
+      {
+        id:"q6-3",
+        jp:"このシューズは膝への衝撃を吸収するのでジョギングにより向いています。",
+        tokens:["are","jogging","they","these shoes","the knees","for","well","shock","better","because","to","absorb"],
+        answer:"these shoes are better for jogging because they absorb shock to the knees well.",
+        hint:"be better for ... / because ...",
+        explain:"absorb shock = 衝撃を吸収する。"
+      },
+      {
+        id:"q6-4",
+        jp:"この洗濯洗剤は環境にやさしいと言われている。",
+        tokens:["laundry","the environment","they","say","for","good","that","detergent","is"],
+        answer:"they say that the laundry detergent is good for the environment.",
+        hint:"They say that ...",
+        explain:"they say that ... で「～と言われている」。"
+      }
+    ]
+  },
+
+  {
+    title:"大問7",
+    questions:[
+      {
+        id:"q7-1",
+        jp:"来週の日曜日私は学校に用事があります。",
+        tokens:["have","I","do","at school","an errand","to","next Sunday"],
+        answer:"i have an errand to do at school next sunday.",
+        hint:"have an errand to do",
+        explain:"errand = 用事。"
+      },
+      {
+        id:"q7-2",
+        jp:"2番の選手は40キロ地点で1番の選手について行くのが大変そうに見えました。",
+        tokens:["for","looked","keep","at","the second runner","hard","it","the first runner","the 40 km point","so","up","to","with"],
+        answer:"it looked so hard for the second runner to keep up with the first runner at the 40 km point.",
+        hint:"It looked so ... for A to ...",
+        explain:"keep up with ～ = ～についていく。"
+      },
+      {
+        id:"q7-3",
+        jp:"私は彼女が吹奏楽部を辞めた理由を知りません。",
+        tokens:["I","know","quit","the brass band","the reason","she","don’t","why","club"],
+        answer:"i don't know why she quit the brass band club.",
+        hint:"I don't know why ...",
+        explain:"why で理由を導く。"
+      },
+      {
+        id:"q7-4",
+        jp:"その時お腹が鳴って私はとても恥ずかしかったです。",
+        tokens:["about","I","then","embarrassed","my","rumbling","stomach","was","so"],
+        answer:"i was so embarrassed about my rumbling stomach then.",
+        hint:"be embarrassed about ～",
+        explain:"rumbling stomach = お腹が鳴ること。"
+      }
+    ]
+  },
+
+  {
+    title:"大問8",
+    questions:[
+      {
+        id:"q8-1",
+        jp:"（あなたは）彼は英語を話すのが得意だと思うかもしれません。",
+        tokens:["speaks","well","think","you","very","he","English","might"],
+        answer:"you might think he speaks english very well.",
+        hint:"might think ...",
+        explain:"might で「～かもしれない」。"
+      },
+      {
+        id:"q8-2",
+        jp:"私の姉と私は2歳違いです。",
+        tokens:["my","and","apart","two","sister","I","born","years","elder","were"],
+        answer:"my elder sister and i were born two years apart.",
+        hint:"be born ... years apart",
+        explain:"... years apart = ～歳違い。"
+      },
+      {
+        id:"q8-3",
+        jp:"昨年日本は一連の自然災害にあいました。",
+        tokens:["of","disasters","Japan","series","last","suffered","a","natural","year"],
+        answer:"japan suffered a series of natural disasters last year.",
+        hint:"a series of ...",
+        explain:"suffered = （災害などを）被った。"
+      },
+      {
+        id:"q8-4",
+        jp:"パーティーの出席者名簿はアルファベット順です。",
+        tokens:["alphabetical","participants","party","the","is","list","order","the","in","of"],
+        answer:"the list of the party participants is in alphabetical order.",
+        hint:"in alphabetical order",
+        explain:"alphabetical order = アルファベット順。"
+      }
+    ]
+  },
+
+  {
+    title:"大問9",
+    questions:[
+      {
+        id:"q9-1",
+        jp:"僕たちは翔を新しいサッカーチームのキャプテンに選びました。",
+        tokens:["we","Sho","soccer team","of","captain","new","chose","our","as"],
+        answer:"we chose sho as captain of our new soccer team.",
+        hint:"choose A as B",
+        explain:"choose A as B = AをBに選ぶ。"
+      },
+      {
+        id:"q9-2",
+        jp:"知っての通り、日本中にたくさんの温泉があります。",
+        tokens:["lots of","there","know","all around Japan","as","hot springs","are","you"],
+        answer:"as you know, there are lots of hot springs all around japan.",
+        hint:"As you know, ...",
+        explain:"there are ... で「～がある」。"
+      },
+      {
+        id:"q9-3",
+        jp:"大量の雪が広場に持ち込まれて、すぐに様々な像に作られていきました。",
+        tokens:["into","the square","right away","was","various statues","snow","and","made","lots of","brought","into","was"],
+        answer:"lots of snow was brought into the square and was made into various statues right away.",
+        hint:"be brought into ... / be made into ...",
+        explain:"made into ～ = ～に作り変えられる。"
+      },
+      {
+        id:"q9-4",
+        jp:"ラーメン好きならこのラーメン屋のスペシャルラーメンは絶対外せないと言われている。",
+        tokens:["is","the","ramen","this","ramen","a must","ramen shop","to","special","said","like","of","you","be","if"],
+        answer:"if you like ramen, the special ramen of this ramen shop is said to be a must.",
+        hint:"If you like ..., ... / be said to ...",
+        explain:"be said to ... = ～と言われている。"
+      },
+      {
+        id:"q9-5",
+        jp:"私の母は誕生日に私にハート形のケーキを作ってくれました。",
+        tokens:["made","in","my birthday","my mother","a heart","me","on","the shape","of","a cake"],
+        answer:"my mother made me a cake in the shape of a heart on my birthday.",
+        hint:"in the shape of ...",
+        explain:"in the shape of ... = ～の形で。"
+      }
+    ]
+  }
+];
+
+/********************
+  ユーティリティ
+********************/
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+function escapeHtml(s){
+  return String(s)
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'",'&#39;');
+}
+function normalize(s){
+  return String(s).trim().replace(/\s+/g," ").toLowerCase();
+}
+function ensureIds(sections){
+  for(const sec of sections){
+    for(const q of sec.questions){
+      if(!q.id){
+        q.id = "q-" + Math.random().toString(36).slice(2,9) + "-" + Date.now().toString(36);
+      }
+    }
+  }
+  return sections;
+}
+function deepClone(obj){
+  return (typeof structuredClone === "function") ? structuredClone(obj) : JSON.parse(JSON.stringify(obj));
+}
+
+/********************
+  ★ 既存localStorageがあっても、新しいDEFAULT_SECTIONSを自動で追加する（マージ）
+********************/
+function mergeDefaultsInto(stored, defaults){
+  const out = Array.isArray(stored) ? stored : [];
+  const byTitle = new Map(out.map(s => [String(s.title||"").trim(), s]));
+
+  for(const defSec of defaults){
+    const t = String(defSec.title||"").trim();
+    if(!t) continue;
+
+    if(!byTitle.has(t)){
+      out.push(deepClone(defSec));
+      byTitle.set(t, out[out.length-1]);
+      continue;
+    }
+
+    // 既存の大問がある場合：デフォルト側の問題で、idが未存在なら追加
+    const target = byTitle.get(t);
+    target.questions = Array.isArray(target.questions) ? target.questions : [];
+    const qids = new Set(target.questions.map(q => q && q.id).filter(Boolean));
+
+    for(const defQ of (defSec.questions||[])){
+      if(defQ && defQ.id && !qids.has(defQ.id)){
+        target.questions.push(deepClone(defQ));
+        qids.add(defQ.id);
+      }
+    }
+  }
+
+  return out;
+}
+
+/********************
+  永続化（sections: localStorage / history: cookie）
+********************/
+function loadSections(){
+  const raw = localStorage.getItem(LS_SECTIONS_KEY);
+  if(!raw){
+    return ensureIds(deepClone(DEFAULT_SECTIONS));
+  }
+  try{
+    const v = JSON.parse(raw);
+    if(Array.isArray(v) && v.length){
+      const merged = mergeDefaultsInto(v, DEFAULT_SECTIONS);
+      return ensureIds(merged);
+    }
+    return ensureIds(deepClone(DEFAULT_SECTIONS));
+  }catch{
+    return ensureIds(deepClone(DEFAULT_SECTIONS));
+  }
+}
+function saveSections(){
+  localStorage.setItem(LS_SECTIONS_KEY, JSON.stringify(sections));
+}
+
+function setCookie(name, value, days=365){
+  const d = new Date();
+  d.setTime(d.getTime() + (days*24*60*60*1000));
+  document.cookie = name + "=" + encodeURIComponent(JSON.stringify(value))
+    + ";expires=" + d.toUTCString() + ";path=/";
+}
+function getCookie(name){
+  const cookies = document.cookie.split("; ");
+  for(const c of cookies){
+    const parts = c.split("=");
+    const k = parts[0];
+    const v = parts.slice(1).join("=");
+    if(k === name){
+      try{ return JSON.parse(decodeURIComponent(v)); }catch{ return null; }
+    }
+  }
+  return null;
+}
+
+let historyData = getCookie(COOKIE_HISTORY_KEY) || {}; // key: question.id
+function saveHistory(){ setCookie(COOKIE_HISTORY_KEY, historyData); }
+
+function clearHistory(){
+  if(!confirm("履歴（正解/不正解）をリセットします。OK？")) return;
+  historyData = {};
+  saveHistory();
+  render();
+  alert("履歴をリセットしました。");
+}
+
+/********************
+  状態
+********************/
+const app = document.getElementById("app");
+let sections = loadSections();
+
+let sectionIndex = 0;
+let questionIndex = 0;
+let built = [];
+let pool = [];
+let locked = false;     // ★「採点済み」状態としても使う（採点後 true）
+let hintOpen = false;
+
+// 大問の今回スコア（周回）
+let score = 0;
+let wrongList = []; // {jp, correct, explain, yours}
+let answeredSet = new Set(); // question.id（周回内の二重カウント防止）
+
+// ★この周回での解答ログ（qid -> {jp, yours, correct, isCorrect}）
+let sectionAnswers = {};
+
+// 編集モード
+let editorOpen = false;
+
+/********************
+  大問アクセス
+********************/
+function currentSection(){ return sections[sectionIndex]; }
+function currentQuestion(){ return currentSection().questions[questionIndex]; }
+function totalSections(){ return sections.length; }
+
+/********************
+  履歴（個別）
+********************/
+function getHist(qid){ return historyData[qid] || null; }
+function updateHist(qid, correct, yourAnswer, correctAnswer){
+  const prev = historyData[qid] || {tries:0, correctCount:0, wrongCount:0, mistakes:[], commonMistake:null, diffs:{order:0,end:0}};
+  prev.tries += 1;
+  if(correct){ prev.correctCount += 1; prev.lastMistake = null; }
+  else{ prev.wrongCount += 1; prev.lastMistake = yourAnswer; }
+  prev.lastAnswer = yourAnswer;
+
+  // 簡易ミス判定：語順／文末記号（大文字は判定しない）
+  if(!correct){
+    const u = normalize(yourAnswer);
+    const a = normalize(correctAnswer);
+    const uEnd = u.slice(-1);
+    const aEnd = a.slice(-1);
+    if(uEnd !== aEnd) prev.diffs.end += 1;
+
+    const uw = u.replace(/[?.!]$/,'').split(/\s+/);
+    const aw = a.replace(/[?.!]$/,'').split(/\s+/);
+    if(uw.join('|') !== aw.join('|')) prev.diffs.order += 1;
+
+    // mistakes list (max 5 unique)
+    const next = [yourAnswer, ...(prev.mistakes||[])];
+    const uniq = [];
+    const seen = new Set();
+    for(const m of next){
+      if(!m) continue;
+      if(!seen.has(m)){
+        uniq.push(m);
+        seen.add(m);
+      }
+      if(uniq.length >= 5) break;
+    }
+    prev.mistakes = uniq;
+
+    const entries = [["語順", prev.diffs.order],["文末の記号", prev.diffs.end]];
+    entries.sort((x,y)=>y[1]-x[1]);
+    prev.commonMistake = entries[0][1] > 0 ? entries[0][0] : null;
+  }
+
+  historyData[qid] = prev;
+  saveHistory();
+}
+
+/********************
+  表示
+********************/
+function render(){
+  if(editorOpen){
+    renderEditor();
+  }else{
+    renderPlay();
+  }
+}
+
+function renderPlay(){
+  const sec = currentSection();
+  const q = currentQuestion();
+  const hist = getHist(q.id);
+
+  const sNo = sectionIndex + 1;
+  const qNo = questionIndex + 1;
+  const qTotal = sec.questions.length;
+
+  const nextDisabledAttr = locked ? "" : "disabled";
+
+  const histHtml = hist ? `
+    <div class="meta">
+      📊 記録：<b>${hist.correctCount||0}勝 / ${hist.wrongCount||0}敗</b>（挑戦 ${hist.tries||0}回）
+      ${hist.lastAnswer ? `<br>📝 前回の解答： <i>${escapeHtml(hist.lastAnswer)}</i>` : ""}
+      ${hist.lastMistake ? `<br>⚠️ 前回のミス： <i>${escapeHtml(hist.lastMistake)}</i>` : ""}
+      ${hist.commonMistake ? `<br>📌 よくあるミス： <b>${escapeHtml(hist.commonMistake)}</b>` : ""}
+    </div>
+  ` : `<div class="meta">📊 この問題はまだ解いていません</div>`;
+
+  app.innerHTML = `
+    <div class="card">
+      <div class="row" style="justify-content:space-between; align-items:flex-end;">
+        <div>
+          <div class="meta"><b>${escapeHtml(sec.title)}</b>（大問 ${sNo}/${totalSections()}）</div>
+          <div class="meta">問題 ${qNo}/${qTotal}</div>
+          <div class="meta" style="margin-top:4px;">
+            ${locked ? "✅ 採点済み（「次へ」で進む）" : "🧩 すべての単語を置くと自動で採点"}
+          </div>
+        </div>
+        <div class="row">
+          <button class="ctrl gray" onclick="prevQuestion()">戻る</button>
+          <button class="ctrl gray" onclick="resetQuestion()">リセット</button>
+          <button class="ctrl green" onclick="toggleHint()">ヒント</button>
+          <button class="ctrl" onclick="nextQuestionManual()" ${nextDisabledAttr}>次へ</button>
+        </div>
+      </div>
+
+      <div class="jp">${escapeHtml(q.jp)}</div>
+      ${histHtml}
+
+      <div style="margin-top:10px;">
+        <div class="meta" style="margin:8px 0 6px;"><b>あなたの文（クリックで戻す）</b></div>
+        <div id="built" class="box"></div>
+
+        <div class="meta" style="margin:12px 0 6px;"><b>単語（クリックで上に入る）</b></div>
+        <div id="pool" class="box"></div>
+
+        <div id="result" class="result"></div>
+        <div id="hintPanel" class="panel hint" style="display:none;"></div>
+        <div id="explainPanel" class="panel explain" style="display:none;"></div>
+        <div id="logPanel" class="panel log" style="display:none;"></div>
+      </div>
+    </div>
+  `;
+
+  // 初期配置
+  if(pool.length === 0 && built.length === 0){
+    pool = shuffle(q.tokens || []);
+  }
+
+  drawWords();
+  renderHintPanel();
+}
+
+function drawWords(){
+  const builtDiv = document.getElementById("built");
+  const poolDiv = document.getElementById("pool");
+  if(!builtDiv || !poolDiv) return;
+
+  builtDiv.innerHTML = "";
+  poolDiv.innerHTML = "";
+
+  built.forEach((w,i)=>{
+    const btn = document.createElement("button");
+    btn.textContent = w;
+    btn.className = "built";
+    btn.disabled = locked; // 採点後は動かせない（要望ならここを緩められる）
+    btn.onclick = ()=>{
+      pool.push(w);
+      built.splice(i,1);
+      drawWords();
+      hidePanelsWhenEditing();
+    };
+    builtDiv.appendChild(btn);
+  });
+
+  pool.forEach((w,i)=>{
+    const btn = document.createElement("button");
+    btn.textContent = w;
+    btn.className = "word";
+    btn.disabled = locked;
+    btn.onclick = ()=>{
+      built.push(w);
+      pool.splice(i,1);
+      drawWords();
+      autoCheck(); // ★一問ごとに採点（全タイル置いた瞬間）
+    };
+    poolDiv.appendChild(btn);
+  });
+}
+
+function hidePanelsWhenEditing(){
+  const result = document.getElementById("result");
+  const explain = document.getElementById("explainPanel");
+  const log = document.getElementById("logPanel");
+  if(result) result.textContent = "";
+  if(explain) explain.style.display = "none";
+  if(log) log.style.display = "none";
+}
+
+/********************
+  ヒント
+********************/
+function toggleHint(){
+  hintOpen = !hintOpen;
+  renderHintPanel();
+}
+
+function renderHintPanel(){
+  const panel = document.getElementById("hintPanel");
+  if(!panel) return;
+
+  if(!hintOpen){
+    panel.style.display = "none";
+    panel.innerHTML = "";
+    return;
+  }
+
+  const q = currentQuestion();
+  const hist = getHist(q.id);
+  let extra = "";
+  if(hist){
+    if(hist.commonMistake){ extra += `<br>📌 よくあるミス：<b>${escapeHtml(hist.commonMistake)}</b>`; }
+    if(Array.isArray(hist.mistakes) && hist.mistakes.length){
+      extra += `<br><b>最近のミス（最大5）</b><br><ol style="margin:6px 0 0 18px; padding:0;">`;
+      extra += hist.mistakes.map(m=>`<li style="margin:4px 0;">${escapeHtml(m)}</li>`).join("");
+      extra += `</ol>`;
+    }
+  }
+
+  panel.style.display = "block";
+  panel.innerHTML = `<b>ヒント</b><br>${escapeHtml(q.hint || "（ヒント未設定）")}${extra}`;
+}
+
+/********************
+  採点（★一問ごと）
+  ★変更点：採点後も「次へ」を押すまでは移動しない
+********************/
+function makeSentence(){
+  const q = currentQuestion();
+  let sentence = built.join(" ").trim();
+  if(!sentence) return "";
+  if(!sentence.endsWith(".") && !sentence.endsWith("?")){
+    sentence += (String(q.answer||"").trim().endsWith("?")) ? "?" : ".";
+  }
+  return sentence;
+}
+
+function autoCheck(){
+  const q = currentQuestion();
+  if(built.length !== (q.tokens||[]).length) return;
+
+  locked = true; // ★採点済みにする（次へボタン有効化にも使う）
+
+  const sentence = makeSentence();
+  const correct = (normalize(sentence) === normalize(q.answer||""));
+
+  // ★この周回の解答ログを保存（大問結果で一覧表示する用）
+  sectionAnswers[q.id] = {
+    jp: q.jp,
+    yours: sentence,
+    correct: q.answer || "",
+    isCorrect: correct
+  };
+
+  // 大問の今回成績（周回）
+  if(!answeredSet.has(q.id)){
+    answeredSet.add(q.id);
+    if(correct){
+      score += 1;
+    }else{
+      wrongList.push({ jp:q.jp, correct:q.answer, explain:q.explain, yours: sentence });
+    }
+  }
+
+  // 履歴更新（cookie）
+  updateHist(q.id, correct, sentence, q.answer||"");
+
+  // 表示
+  const result = document.getElementById("result");
+  const explain = document.getElementById("explainPanel");
+  const log = document.getElementById("logPanel");
+
+  if(correct){
+    result.className = "result correct";
+    result.textContent = "正解！！🎉\n（「次へ」を押すまでこの画面のまま）";
+    if(log){ log.style.display = "none"; log.innerHTML = ""; }
+  }else{
+    result.className = "result wrong";
+    result.textContent = `不正解！\n正解： ${currentQuestion().answer}\n（「次へ」を押すまでこの画面のまま）`;
+    if(log){
+      log.style.display = "block";
+      const hist = getHist(q.id);
+      log.innerHTML = `
+        <b>あなたの解答</b><br>${escapeHtml(sentence)}
+        ${hist && hist.commonMistake ? `<br><br>📌 ミス傾向：<b>${escapeHtml(hist.commonMistake)}</b>` : ""}
+      `;
+    }
+  }
+
+  if(explain){
+    explain.style.display = "block";
+    explain.innerHTML = `<b>解説</b><br>${q.explain ? escapeHtml(q.explain) : "（解説未設定）"}`;
+  }
+
+  // ★自動遷移はしない（ここがポイント）
+  render(); // 次へボタンのdisabled反映
+}
+
+/********************
+  リセット
+********************/
+function resetQuestion(){
+  const q = currentQuestion();
+  built = [];
+  pool = shuffle(q.tokens || []);
+  locked = false;    // ★未採点に戻す（次へを無効化）
+  hintOpen = false;
+  render();
+}
+
+/********************
+  手動移動（★採点後にのみ「次へ」可能）
+********************/
+function nextQuestionManual(){
+  // ★採点していないのに進むのは禁止
+  if(!locked){
+    alert("まず単語をすべて置いて、採点を出してください。");
+    return;
+  }
+
+  // 大問末尾なら結果
+  if(questionIndex + 1 >= currentSection().questions.length){
+    showGroupModal();
+    return;
+  }
+  questionIndex += 1;
+  resetQuestion();
+}
+
+function prevQuestion(){
+  // 戻るは採点前後に関わらずOK（要望ならここも制限可能）
+  if(questionIndex <= 0) return;
+  questionIndex -= 1;
+  resetQuestion();
+}
+
+/********************
+  大問結果モーダル
+  ★追加：あなたの解答／模範解答の全一覧を表示
+********************/
+function backdropClose(e){
+  if(e.target && e.target.id === "groupModal") closeGroupModal();
+}
+
+function showGroupModal(){
+  const sec = currentSection();
+  const total = sec.questions.length;
+  const correct = score;
+  const wrong = total - correct;
+  const rate = Math.round((correct/total)*100);
+
+  const title = document.getElementById("groupModalTitle");
+  const body = document.getElementById("groupModalBody");
+  const miss = document.getElementById("groupModalMiss");
+
+  title.textContent = `${sec.title} の結果`;
+
+  // 全問一覧（あなた / 模範）
+  const listHtml = sec.questions.map((qq, i) => {
+    const rec = sectionAnswers[qq.id] || null;
+    const yours = rec ? rec.yours : "（未解答）";
+    const ok = rec ? rec.isCorrect : false;
+    const mark = rec ? (ok ? "✅" : "❌") : "⏺️";
+    return `
+      <li style="margin:10px 0;">
+        <b>Q${i+1}</b> ${mark}<br>
+        ${escapeHtml(qq.jp)}<br>
+        <div style="margin-top:6px;">
+          <div><b>あなた：</b> ${escapeHtml(yours)}</div>
+          <div><b>模範：</b> ${escapeHtml(qq.answer || "")}</div>
+        </div>
+      </li>
+    `;
+  }).join("");
+
+  body.innerHTML = `
+    <b>今回の結果</b><br>
+    正解：<b>${correct}</b> / ${total}<br>
+    不正解：<b>${wrong}</b><br>
+    正答率：<b>${rate}%</b><br>
+    <div style="margin-top:8px; color:#6b7280; font-size:12px;">
+      ※この結果は「この周回の大問」だけのスコアです（履歴は別で保存）。
+    </div>
+    <hr style="border:none; border-top:1px solid #e5e7eb; margin:12px 0;">
+    <b>解答一覧（あなた / 模範）</b>
+    <ol style="margin:6px 0 0 18px; padding:0;">
+      ${listHtml}
+    </ol>
+  `;
+
+  // 既存の「間違えた問題だけ」欄は、全問一覧があるので非表示
+  miss.style.display = "none";
+  miss.innerHTML = "";
+
+  document.getElementById("groupModal").style.display = "flex";
+}
+
+function closeGroupModal(){
+  document.getElementById("groupModal").style.display = "none";
+}
+
+function retrySection(){
+  score = 0;
+  wrongList = [];
+  answeredSet = new Set();
+  sectionAnswers = {}; // 周回ログをリセット
+  questionIndex = 0;
+  closeGroupModal();
+  resetQuestion();
+}
+
+function goNextSection(){
+  if(sectionIndex + 1 >= sections.length){
+    closeGroupModal();
+    app.innerHTML = `
+      <div class="card">
+        <div class="bigResult">🎉 全大問クリア！</div>
+        <div class="meta" style="text-align:center;">編集モードで大問を増やせます。</div>
+        <div class="controls" style="justify-content:center; margin-top:12px;">
+          <button class="ctrl gray" onclick="retrySection()">最後の大問をもう一回</button>
+          <button class="ctrl" onclick="toggleEditor()">編集モードへ</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  sectionIndex += 1;
+  score = 0;
+  wrongList = [];
+  answeredSet = new Set();
+  sectionAnswers = {}; // 周回ログをリセット
+  questionIndex = 0;
+  closeGroupModal();
+  resetQuestion();
+}
+
+/********************
+  編集モード
+********************/
+function toggleEditor(){
+  editorOpen = !editorOpen;
+  document.getElementById("btnEditor").textContent = editorOpen ? "プレイに戻る" : "編集モード";
+  render();
+}
+
+function renderEditor(){
+  const sec = currentSection();
+  const q = currentQuestion();
+
+  app.innerHTML = `
+    <div class="card editor" style="display:block;">
+      <h2>編集モード</h2>
+      <div class="row" style="justify-content:space-between; align-items:flex-end;">
+        <div class="field" style="min-width:260px; flex:1;">
+          <label>大問</label>
+          <select id="edSection" onchange="onChangeSection(this.value)"></select>
+          <div class="small">※編集内容はこの端末に保存（localStorage）</div>
+        </div>
+        <div class="row">
+          <button class="ctrl" onclick="addSection()">＋大問追加</button>
+          <button class="ctrl danger" onclick="deleteSection()">大問削除</button>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:10px;">
+        <div class="field">
+          <label>大問タイトル</label>
+          <input id="edSectionTitle" value="${escapeHtml(sec.title)}" />
+        </div>
+        <div class="field">
+          <label>問題</label>
+          <select id="edQuestion" onchange="onChangeQuestion(this.value)"></select>
+          <div class="row" style="margin-top:8px;">
+            <button class="ctrl" onclick="addQuestion()">＋問題追加</button>
+            <button class="ctrl danger" onclick="deleteQuestion()">問題削除</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>日本語（問題文）</label>
+          <textarea id="edJp">${escapeHtml(q.jp||"")}</textarea>
+        </div>
+        <div class="field">
+          <label>正解英文（answer）</label>
+          <textarea id="edAnswer">${escapeHtml(q.answer||"")}</textarea>
+          <div class="small">採点は大文字小文字を無視します。</div>
+        </div>
+
+        <div class="field">
+          <label>単語タイル（tokens）</label>
+          <textarea id="edTokens" placeholder="1行に1トークン">${escapeHtml((q.tokens||[]).join("\n"))}</textarea>
+          <div class="small">例：this summer みたいにスペース入りトークンOK</div>
+        </div>
+        <div class="field">
+          <label>ヒント（hint）</label>
+          <textarea id="edHint">${escapeHtml(q.hint||"")}</textarea>
+        </div>
+
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>解説（explain）</label>
+          <textarea id="edExplain">${escapeHtml(q.explain||"")}</textarea>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="ctrl green" onclick="saveEdits()">保存</button>
+        <button class="ctrl gray" onclick="resetDataToDefault()">初期化（元に戻す）</button>
+      </div>
+    </div>
+  `;
+
+  // populate selects
+  const secSel = document.getElementById("edSection");
+  secSel.innerHTML = "";
+  sections.forEach((s,i)=>{
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = `${i+1}. ${s.title}`;
+    secSel.appendChild(opt);
+  });
+  secSel.value = String(sectionIndex);
+
+  const qSel = document.getElementById("edQuestion");
+  qSel.innerHTML = "";
+  currentSection().questions.forEach((qq,i)=>{
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    const label = (qq.jp||"").slice(0,22);
+    opt.textContent = `${i+1}. ${label}${(qq.jp||"").length>22?"…":""}`;
+    qSel.appendChild(opt);
+  });
+  qSel.value = String(questionIndex);
+}
+
+function onChangeSection(v){
+  sectionIndex = Number(v);
+  questionIndex = 0;
+  render();
+}
+
+function onChangeQuestion(v){
+  questionIndex = Number(v);
+  render();
+}
+
+function saveEdits(){
+  const secTitle = document.getElementById("edSectionTitle").value.trim();
+  const jp = document.getElementById("edJp").value.trim();
+  const ans = document.getElementById("edAnswer").value.trim();
+  const toks = document.getElementById("edTokens").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const hint = document.getElementById("edHint").value.trim();
+  const exp = document.getElementById("edExplain").value.trim();
+
+  if(!secTitle){ alert("大問タイトルは必須です"); return; }
+  if(!jp || !ans || toks.length === 0){
+    alert("日本語 / 正解英文 / tokens は必須です");
+    return;
+  }
+
+  const sec = currentSection();
+  sec.title = secTitle;
+
+  const q = currentQuestion();
+  q.jp = jp;
+  q.answer = ans;
+  q.tokens = toks;
+  q.hint = hint;
+  q.explain = exp;
+  if(!q.id) q.id = "q-" + Math.random().toString(36).slice(2,9);
+
+  saveSections();
+  alert("保存しました");
+  render();
+}
+
+function addSection(){
+  const n = sections.length + 1;
+  sections.push({
+    title:`大問${n}`,
+    questions:[{
+      id:"q-"+Math.random().toString(36).slice(2,9),
+      jp:"（ここに日本語）",
+      tokens:["(token1)","(token2)"],
+      answer:"(answer).",
+      hint:"（ヒント）",
+      explain:"（解説）",
+    }]
+  });
+  saveSections();
+  sectionIndex = sections.length - 1;
+  questionIndex = 0;
+  render();
+}
+
+function deleteSection(){
+  if(sections.length <= 1){ alert("最後の大問は削除できません"); return; }
+  if(!confirm("この大問を削除します。OK？")) return;
+  sections.splice(sectionIndex, 1);
+  saveSections();
+  sectionIndex = Math.min(sectionIndex, sections.length - 1);
+  questionIndex = 0;
+  render();
+}
+
+function addQuestion(){
+  const sec = currentSection();
+  sec.questions.push({
+    id:"q-"+Math.random().toString(36).slice(2,9),
+    jp:"（ここに日本語）",
+    tokens:["(token1)","(token2)"],
+    answer:"(answer).",
+    hint:"（ヒント）",
+    explain:"（解説）",
+  });
+  saveSections();
+  questionIndex = sec.questions.length - 1;
+  render();
+}
+
+function deleteQuestion(){
+  const sec = currentSection();
+  if(sec.questions.length <= 1){ alert("最後の1問は削除できません"); return; }
+  if(!confirm("この問題を削除します。OK？")) return;
+  sec.questions.splice(questionIndex, 1);
+  saveSections();
+  questionIndex = Math.min(questionIndex, sec.questions.length - 1);
+  render();
+}
+
+function resetDataToDefault(){
+  if(!confirm("問題を初期状態に戻します（編集内容は消えます）。OK？")) return;
+  localStorage.removeItem(LS_SECTIONS_KEY);
+  sections = loadSections();
+  sectionIndex = 0;
+  questionIndex = 0;
+  score = 0;
+  wrongList = [];
+  answeredSet = new Set();
+  sectionAnswers = {};
+  built = [];
+  pool = [];
+  locked = false;
+  hintOpen = false;
+  render();
+}
+
+/********************
+  起動
+********************/
+resetQuestion();
+</script>
+</body>
+</html>
